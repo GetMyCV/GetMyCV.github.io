@@ -5,6 +5,7 @@ import Faq from '@/components/Faq';
 import CallToAction from '@/components/CallToAction';
 import { addOns, formatLkr, packages } from '@/content/pricing';
 import { pageMetadata } from '@/lib/metadata';
+import { jsonLd } from '@/lib/json-ld';
 
 export const metadata = pageMetadata({
   title: 'Pricing',
@@ -121,7 +122,7 @@ export default function PricingPage() {
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(offersJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(offersJsonLd) }}
       />
     </>
   );

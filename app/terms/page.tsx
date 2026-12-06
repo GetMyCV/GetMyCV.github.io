@@ -1,4 +1,5 @@
 import Prose from '@/components/Prose';
+import { Breadcrumbs } from '@/components/JsonLd';
 import { pageMetadata } from '@/lib/metadata';
 import { packages } from '@/content/pricing';
 import { site } from '@/content/site';
@@ -15,6 +16,7 @@ const updated = 'September 2026';
 export default function TermsPage() {
   return (
     <div className="container-page py-12 sm:py-16">
+      <Breadcrumbs trail={[{ name: 'Terms', path: '/terms/' }]} />
       <p className="eyebrow">Legal</p>
       <h1 className="mt-2 text-2xl sm:text-3xl">Terms, refunds and revisions</h1>
       <p className="mt-2 text-sm text-navy-700/70 dark:text-slate-400">Last updated {updated}</p>
@@ -34,9 +36,10 @@ export default function TermsPage() {
 
           <h2>Payment</h2>
           <p>
-            We take bank transfer and online banking. Prices are in Sri Lankan rupees and include
-            everything listed on the pricing page. Send your payment slip on WhatsApp with your
-            reference so we can match it quickly.
+            We take card payments through Stripe, and bank transfer or online banking. Prices are
+            in US dollars and include everything listed on the pricing page. Card payments
+            are confirmed automatically; for a transfer, send your payment slip on WhatsApp with
+            your reference so we can match it quickly.
           </p>
 
           <h2>Turnaround</h2>

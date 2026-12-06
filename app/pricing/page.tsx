@@ -3,14 +3,16 @@ import Section from '@/components/Section';
 import PricingCard from '@/components/PricingCard';
 import Faq from '@/components/Faq';
 import CallToAction from '@/components/CallToAction';
-import { addOns, formatLkr, packages } from '@/content/pricing';
+import { addOns, formatPrice, packages } from '@/content/pricing';
+import JsonLd, { Breadcrumbs } from '@/components/JsonLd';
 import { pageMetadata } from '@/lib/metadata';
-import { jsonLd } from '@/lib/json-ld';
+import { site } from '@/content/site';
 
 export const metadata = pageMetadata({
-  title: 'Pricing',
-  description:
-    'Three CV and portfolio packages in LKR with turnaround times, what each includes, and add-ons such as express 48-hour delivery and custom domain setup.',
+  title: 'CV Writing Prices & Packages',
+  description: `CV writing from ${formatPrice(packages[0].price)}, CV plus cover letter and LinkedIn for ${formatPrice(
+    packages[1].price,
+  )}, or a full portfolio website for ${formatPrice(packages[2].price)}. Clear turnaround times and revisions included.`,
   path: '/pricing/',
 });
 
@@ -24,11 +26,15 @@ const offersJsonLd = {
       '@type': 'Service',
       name: `${pkg.name} package`,
       description: pkg.summary,
+      serviceType: 'CV writing',
+      provider: { '@id': `${site.url}/#business` },
+      areaServed: { '@type': 'Country', name: site.areaServed },
       offers: {
         '@type': 'Offer',
         price: pkg.price ?? undefined,
-        priceCurrency: 'LKR',
+        priceCurrency: 'USD',
         availability: 'https://schema.org/InStock',
+        url: `${site.url}/order/?package=${pkg.id}`,
       },
     },
   })),
@@ -37,12 +43,14 @@ const offersJsonLd = {
 export default function PricingPage() {
   return (
     <>
+      <Breadcrumbs trail={[{ name: 'Pricing', path: '/pricing/' }]} />
       <Section
+        headingLevel="h1"
         eyebrow="Pricing"
         title="Pick the package that matches the job you want"
-        intro="Prices are in Sri Lankan rupees and include everything listed — revisions, editable files and delivery."
+        intro="Prices are in US dollars and include everything listed — revisions, editable files and delivery."
       >
-        <div className="grid gap-6 md:grid-cols-3">
+        <div data-reveal-stagger className="grid gap-6 md:grid-cols-3">
           {packages.map((pkg) => (
             <PricingCard key={pkg.id} pkg={pkg} />
           ))}
@@ -64,7 +72,7 @@ export default function PricingPage() {
       >
         <div className="overflow-hidden rounded-2xl border border-navy/10 bg-white dark:border-white/10 dark:bg-white/5">
           <table className="w-full text-left text-sm">
-            <caption className="sr-only">Add-on services and prices in Sri Lankan rupees</caption>
+            <caption className="sr-only">Add-on services and prices in US dollars</caption>
             <thead className="bg-navy-50 text-navy dark:bg-white/10 dark:text-white">
               <tr>
                 <th scope="col" className="px-5 py-3 font-semibold">Add-on</th>
@@ -85,7 +93,7 @@ export default function PricingPage() {
                     {addOn.description}
                   </td>
                   <td className="whitespace-nowrap px-5 py-4 text-right font-semibold text-navy dark:text-white">
-                    {formatLkr(addOn.price)}
+                    {formatPrice(addOn.price)}
                   </td>
                 </tr>
               ))}
@@ -99,9 +107,9 @@ export default function PricingPage() {
         title="When your files land"
         intro="Counted in working days from the moment your payment is confirmed, not from when you place the order."
       >
-        <div className="grid gap-6 sm:grid-cols-3">
+        <div data-reveal-stagger className="grid gap-6 sm:grid-cols-3">
           {packages.map((pkg) => (
-            <div key={pkg.id} className="card">
+            <div key={pkg.id} className="card card-hover">
               <h3 className="text-base">{pkg.name}</h3>
               <p className="mt-2 font-heading text-2xl font-bold text-teal-700 dark:text-teal">
                 {pkg.turnaround}
@@ -120,10 +128,7 @@ export default function PricingPage() {
 
       <CallToAction title="Know which package you want?" />
 
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(offersJsonLd) }}
-      />
+      <JsonLd data={offersJsonLd} />
     </>
   );
 }

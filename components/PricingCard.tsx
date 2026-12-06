@@ -1,15 +1,15 @@
 import Link from 'next/link';
-import { formatLkr, type Package } from '@/content/pricing';
+import { formatPrice, type Package } from '@/content/pricing';
 
 export default function PricingCard({ pkg }: { pkg: Package }) {
   return (
     <div
-      className={`card relative flex h-full flex-col ${
+      className={`card card-hover relative flex h-full flex-col ${
         pkg.popular ? 'border-teal ring-2 ring-teal/40' : ''
       }`}
     >
       {pkg.popular && (
-        <span className="absolute -top-3 left-6 rounded-full bg-amber px-3 py-1 text-xs font-bold uppercase tracking-wide text-navy-900">
+        <span className="absolute -top-3 left-6 animate-glow-pulse rounded-full bg-amber px-3 py-1 text-xs font-bold uppercase tracking-wide text-navy-900">
           Most popular
         </span>
       )}
@@ -18,7 +18,7 @@ export default function PricingCard({ pkg }: { pkg: Package }) {
       <p className="mt-2 text-sm text-navy-700/80 dark:text-slate-300">{pkg.summary}</p>
 
       <p className="mt-5 font-heading text-3xl font-extrabold text-navy dark:text-white">
-        {formatLkr(pkg.price)}
+        {formatPrice(pkg.price)}
       </p>
       <p className="mt-1 text-sm text-navy-700/70 dark:text-slate-400">
         Delivered in {pkg.turnaround}

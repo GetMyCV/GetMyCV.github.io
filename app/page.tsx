@@ -11,7 +11,7 @@ import SampleStrip from '@/components/SampleStrip';
 import { services } from '@/content/services';
 import { packages } from '@/content/pricing';
 import { faqs } from '@/content/faq';
-import { jsonLd } from '@/lib/json-ld';
+import JsonLd from '@/components/JsonLd';
 
 const faqJsonLd = {
   '@context': 'https://schema.org',
@@ -35,7 +35,7 @@ export default function HomePage() {
         title="Three things that get you interviews"
         intro="Most applications fail before a human reads them. We fix the three places that decide whether you make the shortlist."
       >
-        <div className="grid gap-6 md:grid-cols-3">
+        <div data-reveal-stagger className="grid gap-6 md:grid-cols-3">
           {headlineServices.map((service) => (
             <ServiceCard key={service.id} service={service} />
           ))}
@@ -61,7 +61,7 @@ export default function HomePage() {
       <Section
         eyebrow="Sample work"
         title="See what you are paying for"
-        intro="Real portfolios we built and anonymised CV samples, filterable by profession."
+        intro="Sample portfolios and one-page CV templates. Click any card for a full-size preview."
       >
         <SampleStrip />
         <Link
@@ -79,7 +79,7 @@ export default function HomePage() {
         title="Clear prices, no surprises"
         intro="Every package includes revisions and the editable files. Add-ons are priced on the pricing page."
       >
-        <div className="grid gap-6 md:grid-cols-3">
+        <div data-reveal-stagger className="grid gap-6 md:grid-cols-3">
           {packages.map((pkg) => (
             <PricingCard key={pkg.id} pkg={pkg} />
           ))}
@@ -108,10 +108,7 @@ export default function HomePage() {
 
       <CallToAction />
 
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(faqJsonLd) }}
-      />
+      <JsonLd data={faqJsonLd} />
     </>
   );
 }

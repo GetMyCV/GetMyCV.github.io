@@ -5,9 +5,11 @@ import Footer from '@/components/Footer';
 import StickyOrderBar from '@/components/StickyOrderBar';
 import SiteChrome from '@/components/SiteChrome';
 import Analytics from '@/components/Analytics';
+import ScrollReveal from '@/components/ScrollReveal';
 import { site } from '@/content/site';
+import { packages } from '@/content/pricing';
+import JsonLd from '@/components/JsonLd';
 import './globals.css';
-import { jsonLd } from '@/lib/json-ld';
 
 const body = Inter({
   subsets: ['latin'],
@@ -26,27 +28,43 @@ const heading = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.name} — ${site.tagline}`,
+    default: `CV Writing & Portfolio Websites in Sri Lanka | ${site.name}`,
     template: `%s | ${site.name}`,
   },
   description: site.description,
   applicationName: site.name,
+  authors: [{ name: site.name, url: site.url }],
+  creator: site.name,
+  publisher: site.name,
+  category: 'Career services',
   keywords: [
     'CV writing Sri Lanka',
+    'CV writing service',
+    'professional CV writer',
     'ATS friendly CV',
     'resume writing Colombo',
-    'portfolio website',
+    'cover letter writing',
     'LinkedIn profile makeover',
+    'portfolio website',
+    'CV template',
+    'job application Sri Lanka',
   ],
-  alternates: { canonical: site.url },
+  alternates: { canonical: `${site.url}/` },
   openGraph: {
     title: `${site.name} — ${site.tagline}`,
     description: site.description,
-    url: site.url,
+    url: `${site.url}/`,
     siteName: site.name,
     locale: site.locale,
     type: 'website',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: site.name }],
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: `${site.name} — CV writing and portfolio websites`,
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
@@ -54,6 +72,10 @@ export const metadata: Metadata = {
     description: site.description,
     images: ['/og-image.png'],
   },
+  // Search Console ownership. Renders <meta name="google-site-verification">.
+  verification: { google: site.googleSiteVerification },
+  // Phone-number auto-linking on iOS mangles prices and references.
+  formatDetection: { telephone: false },
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: '48x48' },
@@ -62,7 +84,18 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: '/apple-icon.png', sizes: '180x180' }],
   },
-  robots: { index: true, follow: true },
+  robots: {
+    index: true,
+    follow: true,
+    // Let Google show large image previews and full-length snippets.
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
 };
 
 /**
@@ -102,28 +135,96 @@ export const viewport: Viewport = {
   ],
 };
 
-const organizationJsonLd = {
+/**
+ * One linked graph for the whole site: the business and the website, joined by
+ * @id so Google reads them as the same entity. The WebSite node is what gives
+ * results the "GetMyCv" site name instead of the bare domain.
+ */
+const packagePrices = packages.flatMap((p) => (p.price === null ? [] : [p.price]));
+const priceRange = `$${Math.min(...packagePrices)}–$${Math.max(...packagePrices)}`;
+
+const siteJsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'ProfessionalService',
-  name: site.name,
-  description: site.description,
-  url: site.url,
-  logo: `${site.url}/icon.png`,
-  image: `${site.url}/og-image.png`,
-  email: site.email,
-  telephone: `+${site.whatsapp}`,
-  areaServed: site.areaServed,
-  priceRange: 'LKR',
-  serviceType: ['CV writing', 'Resume writing', 'Portfolio website development'],
-  address: { '@type': 'PostalAddress', addressCountry: 'LK' },
+  '@graph': [
+    {
+      '@type': 'ProfessionalService',
+      '@id': `${site.url}/#business`,
+      name: site.name,
+      description: site.description,
+      url: `${site.url}/`,
+      logo: { '@type': 'ImageObject', url: `${site.url}/icon.png`, width: 512, height: 512 },
+      image: `${site.url}/og-image.png`,
+      email: site.email,
+      telephone: `+${site.whatsapp}`,
+      priceRange,
+      currenciesAccepted: 'USD',
+      paymentAccepted: 'Credit card, Bank transfer',
+      areaServed: { '@type': 'Country', name: site.areaServed },
+      address: { '@type': 'PostalAddress', addressCountry: 'LK' },
+      sameAs: Object.values(site.social),
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'customer service',
+        email: site.email,
+        telephone: `+${site.whatsapp}`,
+        availableLanguage: ['English', 'Sinhala'],
+      },
+      serviceType: [
+        'CV writing',
+        'Resume writing',
+        'Cover letter writing',
+        'LinkedIn profile optimisation',
+        'Portfolio website development',
+      ],
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog',
+        name: 'CV and portfolio packages',
+        itemListElement: packages.map((pkg) => ({
+          '@type': 'Offer',
+          name: `${pkg.name} package`,
+          description: pkg.summary,
+          price: pkg.price ?? undefined,
+          priceCurrency: 'USD',
+          url: `${site.url}/order/?package=${pkg.id}`,
+        })),
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${site.url}/#website`,
+      name: site.name,
+      alternateName: 'GetMyCv CV writing',
+      url: `${site.url}/`,
+      inLanguage: 'en',
+      publisher: { '@id': `${site.url}/#business` },
+    },
+  ],
 };
+
+/**
+ * Runs before first paint so revealed content never flashes visible-then-hidden.
+ * Skipped for reduced-motion visitors and for crawlers and audit tools
+ * (Googlebot, Search Console's inspection tool, Lighthouse and the like): they
+ * may render without running every script, and must always see the page fully
+ * visible. It is the same content either way, only without the animation.
+ * Also undone if the observer has not started a few seconds after load, so a
+ * script failure never hides content from people either.
+ */
+const revealScript = `(function(){try{
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+if(/bot|crawl|spider|slurp|Google-InspectionTool|Chrome-Lighthouse|PageSpeed|Headless/i.test(navigator.userAgent))return;
+var r=document.documentElement;r.classList.add('reveal-ready');
+window.addEventListener('load',function(){setTimeout(function(){if(!window.__revealStarted)r.classList.remove('reveal-ready')},3000)});
+}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${body.variable} ${heading.variable}`}>
+    // The reveal script adds a class to <html> before hydration.
+    <html lang="en" className={`${body.variable} ${heading.variable}`} suppressHydrationWarning>
       <head>
         <meta httpEquiv="Content-Security-Policy" content={CSP} />
         <meta name="referrer" content="strict-origin-when-cross-origin" />
+        <script dangerouslySetInnerHTML={{ __html: revealScript }} />
       </head>
       <body className="flex min-h-screen flex-col">
         <a
@@ -143,10 +244,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </SiteChrome>
         <StickyOrderBar />
         <Analytics />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: jsonLd(organizationJsonLd) }}
-        />
+        <ScrollReveal />
+        <JsonLd data={siteJsonLd} />
       </body>
     </html>
   );

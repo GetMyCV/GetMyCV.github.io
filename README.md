@@ -12,6 +12,7 @@ static files and served free from GitHub Pages at <https://getmycv.github.io>.
 | Styling | Tailwind CSS, light and dark themes |
 | Forms | React Hook Form + Zod, validated per step |
 | Orders | Web3Forms (email), or the Cloudflare Worker in `/worker` (D1) |
+| Payments | Stripe (cards), plus bank transfer |
 | Uploads | Cloudflare R2, only on the Worker path |
 | Analytics | Optional, cookieless (Plausible-compatible) |
 | Hosting | GitHub Pages via GitHub Actions |
@@ -35,14 +36,16 @@ npm run build       # static export into ./out
 npm run typecheck   # tsc --noEmit
 npm run lint        # next lint
 npm run brand       # regenerate logos, icons and the OG image from /brand
-npm run samples     # regenerate the placeholder sample previews
+npm run previews    # re-shoot sample preview images and CV PDFs (after a build)
 ```
 
-`npm run brand` and `npm run samples` need `sharp`, which is deliberately not a
-project dependency (it would slow every CI build for two scripts that rarely run):
+`npm run brand` needs `sharp` and `npm run previews` needs `playwright`. Neither
+is a project dependency (they would slow every CI build for scripts that rarely
+run):
 
 ```bash
 npm install --no-save sharp && npm run brand
+npm run build && npm install --no-save playwright && npm run previews
 ```
 
 ## Editing content
@@ -58,6 +61,7 @@ price or a phone number of its own.
 | `content/faq.ts` | FAQ, which also feeds the FAQ structured data |
 | `content/samples.ts` | The cards shown in the gallery at `/portfolio/` |
 | `content/portfolios.ts` | The demo portfolio pages at `/portfolio/<slug>/` |
+| `content/cvs.ts` | The sample CVs at `/cv/<slug>/`, and their PDFs |
 | `content/steps.ts` | The four "how it works" steps |
 | `content/testimonials.ts` | Client quotes |
 
@@ -67,8 +71,8 @@ price or a phone number of its own.
    and bank account in `content/site.ts`.
 2. **Testimonials** — replace the samples in `content/testimonials.ts` with real,
    permission-granted quotes.
-3. **Samples** — drop real screenshots into `public/samples/` and point
-   `content/samples.ts` at the live demo URLs.
+3. **Samples** — after editing any sample content, run `npm run previews` so the
+   gallery images and CV PDFs match.
 
 ## Demo portfolios
 
@@ -97,6 +101,119 @@ Two things about how they render:
 - **Every person on them is invented**, and each page says so twice — in the
   banner and in the footer. Each has its own accent colour, all checked to meet
   WCAG AA on both white and their tinted backgrounds.
+
+## CV builder
+
+`/cv-builder/` is a free, self-serve CV builder. It runs entirely in the
+browser: nothing is uploaded, there is no account, and the CV autosaves to
+`localStorage` (`getmycv:cv-builder:v1`).
+
+| Piece | Where |
+| --- | --- |
+| Page, metadata, `WebApplication` schema | `app/cv-builder/page.tsx` |
+| Editor (8 steps), toolbar, print dialog, strength meter | `components/cv-builder/CvBuilder.tsx` |
+| Live A4 preview with page-break guides | `components/cv-builder/BuilderPreview.tsx` |
+| Template picker (live miniatures of the user's own CV) | `components/cv-builder/TemplatePicker.tsx` |
+| Templates and accent swatches | `content/cv-templates.ts` |
+| State, defaults, and `sanitize()` for storage and backups | `lib/cv-builder/model.ts` |
+| Word export (lazy-loaded `docx` library) | `lib/cv-builder/docx.ts` |
+| Photo crop and resize (360 px JPEG) | `lib/cv-builder/photo.ts` |
+| CV strength checks | `lib/cv-builder/strength.ts` |
+
+- **Templates:** Modern, Classic, Executive, Minimal and Elegant, all drawn by
+  `components/CvDocument.tsx`, the same component as the sample CVs. Photos show
+  on Modern, Executive and Elegant.
+- **Style:** 8 accent swatches plus a custom colour, three font choices, and a
+  text size of 80–110% with **Fit to one page**.
+- **Length:** long CVs flow onto page 2. Entries never split across a page
+  break, and sidebars run the full height of every page.
+- **PDF:** the browser's own Save as PDF, so the text stays real text for
+  applicant tracking systems. Site chrome is hidden in print.
+- **Word:** a single-column `.docx` with real headings and bullet lists, A4.
+- **Examples and backups:** start from any of the six sample CVs (sample pages
+  link to `/cv-builder/?example=<slug>`), or save and load a `.json` backup.
+
+## ATS checker
+
+Shows people what an applicant tracking system (ATS) extracts from a CV and
+how ATS-friendly it is. One engine (`lib/ats.ts`), one report UI
+(`components/ats/AtsReportView.tsx`), used in three places:
+
+| Where | Text source |
+| --- | --- |
+| CV builder, step 9 "ATS check & download" (toolbar button **ATS check**) | The user's CV, rendered off-screen and read in DOM order (`components/ats/CvPlainText.tsx`), which is the order of the PDF's text layer |
+| Every sample CV page, under the sheet (`components/ats/SampleAtsPanel.tsx`) | The sample, the same way |
+| `/ats-checker/` (`components/ats/AtsTextChecker.tsx`) | Text pasted from any existing CV |
+
+The report covers:
+
+- **Score and verdict.** A weighted share of the checks passed: ATS-friendly,
+  mostly, or needs work.
+- **What an ATS identifies.** Name, email, phone, location, links, job title,
+  skills and education; each role with its dates as parsed; which standard
+  sections were found.
+- **Checks, each with a fix.** Contact details are parseable, standard
+  headings, recognised custom heading, dates in a parseable format, most recent
+  role first, short bullets, no emoji or icon fonts, reading order (or, for
+  pasted text, whether the text came out cleanly), links written out in full,
+  length, photo and file format notes.
+- **Job-ad keyword match** (optional). Keywords are extracted from the ad:
+  named skills and tools (capitalised terms and acronyms), repeated words, and
+  two-word phrases that never cross punctuation. The report shows the
+  percentage matched and matched and missing chips.
+- **The raw plain text**, with a copy button.
+
+Everything runs in the browser; nothing is sent anywhere.
+
+## Links and projects on CVs
+
+- **Clickable links.** Email becomes `mailto:`, phone `tel:`, and LinkedIn,
+  portfolio/website and project links become `https:` (`lib/links.ts`).
+  Anything else, such as `javascript:`, is shown as plain text and never linked.
+  The visible text is always the readable address, because an ATS reads the
+  words, not hidden hyperlinks. Links stay clickable in the printed PDF and in
+  the Word download, and the sample PDFs include them.
+- **Projects.** A compact section in every template: name, optional link, one
+  line of description and optional tools. It has its own builder step (5) and
+  appears in the Word file.
+
+## Sample CVs
+
+Six one-page A4 CVs, one per profession, at `/cv/<slug>/`, in three layouts:
+
+| Slug | Layout | Accent |
+| --- | --- | --- |
+| `senior-accountant` | Classic: centred serif name, ruled sections, one column | blue |
+| `software-engineer` | Modern: tinted skills sidebar, headline numbers | teal |
+| `digital-marketer` | Executive: solid header band with three results | raspberry |
+| `civil-engineer` | Classic | amber |
+| `registered-nurse` | Executive | cyan |
+| `graduate` | Modern | violet |
+
+All six render from `content/cvs.ts` through one component
+(`components/CvDocument.tsx`). The same markup is shown on the page, printed to
+the downloadable PDF and screenshotted for the gallery, so the three never
+disagree. Every layout reads top to bottom in a single column underneath, which
+keeps them ATS-friendly; side columns are CSS grid only.
+
+On a phone the page scales the sheet down rather than reflowing it, so what you
+see is exactly what prints. Printing a `/cv/` page gives one clean A4 sheet.
+
+### Preview images
+
+Gallery thumbnails are real screenshots, not mock-ups. `npm run previews` serves
+`./out`, opens every sample in Chromium and writes to `public/samples/`:
+
+| File | Used for |
+| --- | --- |
+| `cv-<slug>.jpg` | CV card thumbnail |
+| `cv-<slug>-full.jpg` | Full-size preview (2×) when a card is clicked |
+| `cv-<slug>.pdf` | Download PDF |
+| `portfolio-<slug>.jpg` | Portfolio card thumbnail (first screen) |
+| `portfolio-<slug>-full.jpg` | Full-page preview when a card is clicked |
+
+It fails if any CV runs past its A4 page, so an over-long edit is caught before
+it ships. Set `CHROMIUM_PATH` to use a browser that is already installed.
 
 ## Where orders go
 
@@ -161,6 +278,109 @@ curl -X PATCH -H "Authorization: Bearer $ADMIN_TOKEN" \
 ```
 
 Statuses are `New`, `Paid`, `In progress`, `Review`, `Delivered`.
+
+## Card payments (Stripe)
+
+After placing an order, the success page offers **Pay by card**, which opens
+Stripe's hosted checkout, alongside the bank details. Card data never touches
+this site.
+
+Prices are in **US dollars** (whole dollars, converted from the original LKR
+prices at about 329 LKR/USD in September 2026). The products live in the
+Stripe account in **live mode**:
+
+| Site id | Stripe product | Price id | USD |
+| --- | --- | --- | --- |
+| `starter` | Starter CV package | `price_1UJAGe2asN2vvApXuwCXLm9U` | 14 |
+| `professional` | Professional CV package | `price_1UJAGq2asN2vvApXzzSqCzvM` | 26 |
+| `premium` | Premium CV + portfolio package | `price_1UJAGu2asN2vvApXWB7w7wtT` | 53 |
+| `express` | Express delivery | `price_1UJAGw2asN2vvApXL0P8YxEy` | 9 |
+| `domain` | Custom domain setup | `price_1UJAGz2asN2vvApXYUt6RRKj` | 8 |
+| `revision` | Extra revision round | `price_1UJAH22asN2vvApXsBJYHFxl` | 5 |
+| `maintenance` | Portfolio maintenance (1 year) | `price_1UJAH62asN2vvApXpOoNLYwR` | 18 |
+
+The earlier LKR prices and Payment Links on the same products are archived.
+
+Each product carries `metadata.getmycv_id` matching the id in `content/pricing.ts`.
+
+How a card payment is started depends on where the order went:
+
+| Order backend | Card payment | How it is confirmed |
+| --- | --- | --- |
+| Web3Forms / WhatsApp | The package's **Payment Link**, with the reference as `client_reference_id` and the email prefilled. Add-ons appear as optional extras; the page tells the client which to tick. | Look the reference up under Payments in the Stripe dashboard. |
+| Worker | `POST /checkout` creates a **Checkout Session** for exactly the stored order. | The webhook marks the order `Paid` when the amount matches. |
+
+The Payment Links (one per package, redirecting back to
+`/order/success/?paid=1`) work today with nothing to deploy. `?paid=1` only
+changes what the page says; always check the dashboard before starting work.
+
+**Changing a price** means changing it in three places: create a new Price on
+the product in Stripe (prices are immutable), then update `content/pricing.ts`
+and `STRIPE_PRICES`/`PACKAGES`/`ADD_ONS` in `worker/src/index.ts`. The Payment
+Links point at specific prices, so they need a new link too (or edit the link's
+line items in the dashboard).
+
+### Enabling card payments on the Worker
+
+```bash
+cd worker
+npx wrangler secret put STRIPE_SECRET_KEY       # a restricted key (rk_live_…) with
+                                                # Checkout Sessions: write is enough
+npx wrangler deploy
+```
+
+Then, in the Stripe dashboard → Developers → Webhooks, add an endpoint at
+`https://<worker-url>/stripe/webhook` for `checkout.session.completed` and
+`checkout.session.async_payment_succeeded`, and store its signing secret:
+
+```bash
+npx wrangler secret put STRIPE_WEBHOOK_SECRET   # whsec_…
+```
+
+The webhook verifies Stripe's signature and only marks an order `Paid` when
+Stripe collected exactly its stored total in USD. It also catches Payment Link
+payments that carry a Worker order's reference. The `stripe_session_id` and
+`paid_at` columns it writes are already on `getmycv-orders`
+(`worker/migrations/0002_stripe_payments.sql`). The `total_lkr` column keeps
+its old name but now stores whole US dollars.
+
+## Search engines (Google)
+
+What the site already does, all generated at build time:
+
+| Piece | Where |
+| --- | --- |
+| `<meta name="google-site-verification">` | `site.googleSiteVerification` in `content/site.ts`, rendered by `app/layout.tsx` |
+| HTML verification file | `public/google6bd9d15b3ecc4bf4.html`, served at the site root |
+| `/sitemap.xml` with image entries for every sample | `app/sitemap.ts` |
+| `/robots.txt` pointing at the sitemap | `app/robots.ts` |
+| `/manifest.webmanifest` | `app/manifest.ts` |
+| Canonical URL, Open Graph and Twitter card per page | `pageMetadata()` in `lib/metadata.ts` |
+| Structured data: business + website graph, breadcrumbs, pricing offers, FAQ, CV documents | `app/layout.tsx`, `components/JsonLd.tsx`, individual pages |
+
+Every indexable page has one `<h1>`, a unique title of 30–65 characters and a
+description of 120–160 characters. The order-received page and the 404 page are
+`noindex`.
+
+### Search Console setup
+
+1. Add a **URL-prefix** property for `https://getmycv.github.io/`. A *Domain*
+   property (the one that asks for a DNS TXT or CNAME record) is not possible
+   here: `github.io` belongs to GitHub, so no one can add DNS records to it.
+   Do **not** put Google's CNAME value in a `CNAME` file in this repo; on GitHub
+   Pages that file sets the site's custom domain and would take the site down.
+2. Verify with **HTML tag** or **HTML file**; both are already deployed.
+3. Sitemaps → submit `sitemap.xml`.
+4. URL inspection → request indexing for `/`, `/services/`, `/pricing/` and
+   `/portfolio/` to speed up the first crawl.
+
+If the site later moves to a custom domain (e.g. `getmycv.lk`), that is when a
+Domain property and DNS verification become possible. Update `site.url` then,
+so canonicals, the sitemap and structured data follow.
+
+Testimonials are samples, so they deliberately carry no `Review` or
+`AggregateRating` markup; Google treats invented reviews as spam. Add it only
+once the quotes are real.
 
 ## Deployment
 
@@ -246,9 +466,6 @@ upgrade to Next 16. Worth doing on the next maintenance pass.
 
 ## Not built yet
 
-- **Card payments.** Launch takes bank transfer. A gateway such as PayHere needs its
-  payment hash signed off the browser — that belongs in the Worker, which already
-  has a place to hold the merchant secret.
 - **Admin dashboard.** The Worker exposes `GET /orders` and `PATCH /orders/:ref`
   behind `ADMIN_TOKEN`; there is no UI on top of them yet.
 - **Turnstile.** The form has a honeypot and Web3Forms adds its own spam check.

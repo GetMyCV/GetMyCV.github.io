@@ -11,6 +11,7 @@ import SampleStrip from '@/components/SampleStrip';
 import { services } from '@/content/services';
 import { packages } from '@/content/pricing';
 import { faqs } from '@/content/faq';
+import JsonLd from '@/components/JsonLd';
 
 const faqJsonLd = {
   '@context': 'https://schema.org',
@@ -107,10 +108,7 @@ export default function HomePage() {
 
       <CallToAction />
 
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
+      <JsonLd data={faqJsonLd} />
     </>
   );
 }

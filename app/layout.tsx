@@ -98,6 +98,34 @@ export const metadata: Metadata = {
   },
 };
 
+/**
+ * Security headers, as meta tags.
+ *
+ * GitHub Pages serves static files and cannot send headers, so the two that
+ * work from a meta tag are set here. The policy lists only what the site
+ * actually uses, so an injected script would have nowhere to send anything.
+ * 'unsafe-inline' for scripts is unavoidable: a static export hydrates from
+ * inline script tags and cannot use a nonce.
+ */
+const CONNECT = ["'self'", 'https://api.web3forms.com', process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN && 'https://plausible.io', process.env.NEXT_PUBLIC_API_BASE]
+  .filter(Boolean)
+  .join(' ');
+
+const SCRIPTS = ["'self'", "'unsafe-inline'", process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN && 'https://plausible.io'].filter(Boolean).join(' ');
+
+const CSP = [
+  "default-src 'self'",
+  `script-src ${SCRIPTS}`,
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  "img-src 'self' data: blob:",
+  `connect-src ${CONNECT}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-src 'none'",
+].join('; ');
+
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
@@ -194,6 +222,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // The reveal script adds a class to <html> before hydration.
     <html lang="en" className={`${body.variable} ${heading.variable}`} suppressHydrationWarning>
       <head>
+        <meta httpEquiv="Content-Security-Policy" content={CSP} />
+        <meta name="referrer" content="strict-origin-when-cross-origin" />
         <script dangerouslySetInnerHTML={{ __html: revealScript }} />
       </head>
       <body className="flex min-h-screen flex-col">

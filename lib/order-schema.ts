@@ -15,7 +15,10 @@ export const ACCEPTED_UPLOAD_TYPES = [
 
 export const stepOneSchema = z.object({
   packageId: z.enum(packageIds, { required_error: 'Choose a package' }),
-  addOnIds: z.array(z.enum(addOnIds)).default([]),
+  // Capped at the number of add-ons that exist. Without a bound, a crafted
+  // array can make zod 3 chew through memory before it rejects it
+  // (GHSA-mrhx-c7xc-m3w5); with one, there is nothing oversized to validate.
+  addOnIds: z.array(z.enum(addOnIds)).max(addOnIds.length, 'Too many add-ons').default([]),
 });
 
 export const stepTwoSchema = z.object({

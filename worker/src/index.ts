@@ -30,40 +30,34 @@ export interface Env {
  * free to send any total it likes, so the amount stored is the one this table
  * produces — never the one that arrived in the request.
  */
-/**
- * Amounts are whole US dollars. The D1 column is still called total_lkr from
- * when the site priced in rupees; it holds USD now.
- */
+/** Amounts are whole Sri Lankan rupees, which is what the total_lkr column holds. */
 const PACKAGES: Record<string, { price: number; turnaround: string }> = {
-  starter: { price: 14, turnaround: '3 days' },
-  professional: { price: 26, turnaround: '5 days' },
-  premium: { price: 53, turnaround: '7–10 days' },
+  starter: { price: 4500, turnaround: '3 days' },
+  professional: { price: 8500, turnaround: '5 days' },
+  premium: { price: 17500, turnaround: '7–10 days' },
 };
 
 const ADD_ONS: Record<string, number> = {
-  express: 9,
-  domain: 8,
-  revision: 5,
-  maintenance: 18,
+  express: 3000,
+  domain: 2500,
+  revision: 1500,
+  maintenance: 6000,
 };
 
 /**
- * Stripe Price ids for the same packages and add-ons, in USD. They must match
+ * Stripe Price ids for the same packages and add-ons, in LKR. They must match
  * the amounts above: Stripe charges what the Price says, and the webhook only
  * marks an order Paid when the amount Stripe collected equals total_lkr.
  */
 const STRIPE_PRICES: Record<string, string> = {
-  starter: 'price_1UJAGe2asN2vvApXuwCXLm9U',
-  professional: 'price_1UJAGq2asN2vvApXzzSqCzvM',
-  premium: 'price_1UJAGu2asN2vvApXWB7w7wtT',
-  express: 'price_1UJAGw2asN2vvApXL0P8YxEy',
-  domain: 'price_1UJAGz2asN2vvApXYUt6RRKj',
-  revision: 'price_1UJAH22asN2vvApXsBJYHFxl',
-  maintenance: 'price_1UJAH62asN2vvApXpOoNLYwR',
+  // Empty while card payments are off. The USD prices that used to be here do
+  // not match the LKR totals the site now quotes, so none of them may be used.
+  // To switch cards back on, add an LKR Price id per package and add-on,
+  // matching the ids in content/pricing.ts.
 };
 
-/** Stripe counts USD in cents, so $14 is 1400. */
-const toStripeAmount = (usd: number) => usd * 100;
+/** Stripe counts LKR in cents, so LKR 4,500 is 450000. */
+const toStripeAmount = (lkr: number) => lkr * 100;
 
 /** How long an unused webhook signature stays acceptable, per Stripe's guidance. */
 const WEBHOOK_TOLERANCE_SECONDS = 300;
@@ -197,7 +191,7 @@ async function notify(env: Env, ref: string, order: { name: string; email: strin
         text: [
           `Reference: ${ref}`,
           `Package: ${order.package}`,
-          `Total: USD ${order.total.toLocaleString()}`,
+          `Total: LKR ${order.total.toLocaleString()}`,
           `Name: ${order.name}`,
           `Email: ${order.email}`,
         ].join('\n'),
@@ -328,7 +322,7 @@ async function handleStripeEvent(env: Env, event: CheckoutSessionEvent) {
     .first<{ total_lkr: number }>();
   if (!order) return;
 
-  if (session.currency !== 'usd' || session.amount_total !== toStripeAmount(order.total_lkr)) {
+  if (session.currency !== 'lkr' || session.amount_total !== toStripeAmount(order.total_lkr)) {
     console.warn(`Payment for ${session.client_reference_id} does not match its total`, session.id);
     return;
   }
@@ -409,7 +403,7 @@ export default {
 
       if (url.pathname === '/checkout' && request.method === 'POST') {
         if (!originOk) return json({ error: 'Origin not allowed' }, 403, origin, env);
-        if (!env.STRIPE_SECRET_KEY) {
+        if (!env.STRIPE_SECRET_KEY || Object.keys(STRIPE_PRICES).length === 0) {
           return json({ error: 'Card payments are not enabled' }, 503, origin, env);
         }
 

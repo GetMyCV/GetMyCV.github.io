@@ -141,7 +141,7 @@ export const viewport: Viewport = {
  * results the "GetMyCv" site name instead of the bare domain.
  */
 const packagePrices = packages.flatMap((p) => (p.price === null ? [] : [p.price]));
-const priceRange = `$${Math.min(...packagePrices)}–$${Math.max(...packagePrices)}`;
+const priceRange = `LKR ${Math.min(...packagePrices).toLocaleString('en-LK')}–${Math.max(...packagePrices).toLocaleString('en-LK')}`;
 
 const siteJsonLd = {
   '@context': 'https://schema.org',
@@ -157,8 +157,8 @@ const siteJsonLd = {
       email: site.email,
       telephone: `+${site.whatsapp}`,
       priceRange,
-      currenciesAccepted: 'USD',
-      paymentAccepted: 'Credit card, Bank transfer',
+      currenciesAccepted: 'LKR',
+      paymentAccepted: 'Bank transfer',
       areaServed: { '@type': 'Country', name: site.areaServed },
       address: { '@type': 'PostalAddress', addressCountry: 'LK' },
       sameAs: Object.values(site.social),
@@ -184,7 +184,7 @@ const siteJsonLd = {
           name: `${pkg.name} package`,
           description: pkg.summary,
           price: pkg.price ?? undefined,
-          priceCurrency: 'USD',
+          priceCurrency: 'LKR',
           url: `${site.url}/order/?package=${pkg.id}`,
         })),
       },

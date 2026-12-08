@@ -26,7 +26,7 @@ const appJsonLd = {
   url: `${site.url}/ats-checker/`,
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Any (web browser)',
-  offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+  offers: { '@type': 'Offer', price: 0, priceCurrency: 'LKR' },
   provider: { '@id': `${site.url}/#business` },
 };
 

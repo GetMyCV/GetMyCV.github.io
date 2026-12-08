@@ -19,7 +19,7 @@ import {
   validateUpload,
   type OrderValues,
 } from '@/lib/order-schema';
-import { addOns, calculateTotal, formatPrice, getPackage, packages } from '@/content/pricing';
+import { addOns, calculateTotal, cardPaymentsEnabled, formatPrice, getPackage, packages } from '@/content/pricing';
 import { site, whatsappLink } from '@/content/site';
 
 const stepFields: Array<Array<keyof OrderValues>> = [
@@ -502,7 +502,7 @@ export default function OrderForm() {
             />
           </div>
           <p className="mt-4 border-t border-navy/10 pt-4 text-xs text-navy-700/70 dark:border-white/10 dark:text-slate-400">
-            You pay after ordering, by card or bank transfer. Nothing is charged on this page.
+            You pay after ordering, {cardPaymentsEnabled ? 'by card or bank transfer' : 'by bank transfer'}. Nothing is charged on this page.
           </p>
         </div>
       </aside>

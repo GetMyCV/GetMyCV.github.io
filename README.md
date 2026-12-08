@@ -279,27 +279,37 @@ curl -X PATCH -H "Authorization: Bearer $ADMIN_TOKEN" \
 
 Statuses are `New`, `Paid`, `In progress`, `Review`, `Delivered`.
 
-## Card payments (Stripe)
+## Card payments (Stripe) — currently off
 
-After placing an order, the success page offers **Pay by card**, which opens
-Stripe's hosted checkout, alongside the bank details. Card data never touches
-this site.
+Prices are in **Sri Lankan rupees**: Starter 4,500, Professional 8,500,
+Premium 17,500, Express 3,000, Domain 2,500, Revision 1,500, Maintenance
+6,000. They live in `content/pricing.ts`, which every page reads.
 
-Prices are in **US dollars** (whole dollars, converted from the original LKR
-prices at about 329 LKR/USD in September 2026). The products live in the
-Stripe account in **live mode**:
+**Card payments are switched off.** Every `stripePriceId` and `paymentLink` in
+`content/pricing.ts` is `null` and `STRIPE_PRICES` in `worker/src/index.ts` is
+empty, so `cardPaymentsEnabled` is false: the "Pay by card" button does not
+render, the order pages say bank transfer only, and the Worker's `/checkout`
+answers `503`. Customers pay by bank transfer and send the slip on WhatsApp.
 
-| Site id | Stripe product | Price id | USD |
+The USD prices and Payment Links the site used before are still in the Stripe
+account but no longer match what the site quotes, so none of them may be used.
+The original LKR prices and links are archived there:
+
+| Site id | Stripe product | Archived LKR price id | LKR |
 | --- | --- | --- | --- |
-| `starter` | Starter CV package | `price_1UJAGe2asN2vvApXuwCXLm9U` | 14 |
-| `professional` | Professional CV package | `price_1UJAGq2asN2vvApXzzSqCzvM` | 26 |
-| `premium` | Premium CV + portfolio package | `price_1UJAGu2asN2vvApXWB7w7wtT` | 53 |
-| `express` | Express delivery | `price_1UJAGw2asN2vvApXL0P8YxEy` | 9 |
-| `domain` | Custom domain setup | `price_1UJAGz2asN2vvApXYUt6RRKj` | 8 |
-| `revision` | Extra revision round | `price_1UJAH22asN2vvApXsBJYHFxl` | 5 |
-| `maintenance` | Portfolio maintenance (1 year) | `price_1UJAH62asN2vvApXpOoNLYwR` | 18 |
+| `starter` | Starter CV package | `price_1UJA1C2asN2vvApXYNqzbzAH` | 4,500 |
+| `professional` | Professional CV package | `price_1UJA1r2asN2vvApX7zZi77Xo` | 8,500 |
+| `premium` | Premium CV + portfolio package | `price_1UJA282asN2vvApXOv41ge4O` | 17,500 |
+| `express` | Express delivery | `price_1UJA2E2asN2vvApXbSt8xs9X` | 3,000 |
+| `domain` | Custom domain setup | `price_1UJA2I2asN2vvApXXkf8pAD3` | 2,500 |
+| `revision` | Extra revision round | `price_1UJA2L2asN2vvApXI8WL3ZzQ` | 1,500 |
+| `maintenance` | Portfolio maintenance (1 year) | `price_1UJA2N2asN2vvApXErfcwM1a` | 6,000 |
 
-The earlier LKR prices and Payment Links on the same products are archived.
+**To switch card payments back on:** un-archive those prices in Stripe (or
+create new LKR ones), create a Payment Link per package, paste the ids into
+`content/pricing.ts` and `STRIPE_PRICES` in `worker/src/index.ts`, and re-check
+the payment wording in `app/terms/page.tsx` and `app/privacy/page.tsx`, which
+currently says no card details reach us.
 
 Each product carries `metadata.getmycv_id` matching the id in `content/pricing.ts`.
 
@@ -310,9 +320,10 @@ How a card payment is started depends on where the order went:
 | Web3Forms / WhatsApp | The package's **Payment Link**, with the reference as `client_reference_id` and the email prefilled. Add-ons appear as optional extras; the page tells the client which to tick. | Look the reference up under Payments in the Stripe dashboard. |
 | Worker | `POST /checkout` creates a **Checkout Session** for exactly the stored order. | The webhook marks the order `Paid` when the amount matches. |
 
-The Payment Links (one per package, redirecting back to
-`/order/success/?paid=1`) work today with nothing to deploy. `?paid=1` only
-changes what the page says; always check the dashboard before starting work.
+A Payment Link (one per package, redirecting back to `/order/success/?paid=1`)
+needs nothing deployed, which is how card payments worked before they were
+switched off. `?paid=1` only changes what the page says; always check the
+dashboard before starting work.
 
 **Changing a price** means changing it in three places: create a new Price on
 the product in Stripe (prices are immutable), then update `content/pricing.ts`
@@ -338,11 +349,10 @@ npx wrangler secret put STRIPE_WEBHOOK_SECRET   # whsec_…
 ```
 
 The webhook verifies Stripe's signature and only marks an order `Paid` when
-Stripe collected exactly its stored total in USD. It also catches Payment Link
+Stripe collected exactly its stored total in LKR. It also catches Payment Link
 payments that carry a Worker order's reference. The `stripe_session_id` and
 `paid_at` columns it writes are already on `getmycv-orders`
-(`worker/migrations/0002_stripe_payments.sql`). The `total_lkr` column keeps
-its old name but now stores whole US dollars.
+(`worker/migrations/0002_stripe_payments.sql`).
 
 ## Search engines (Google)
 

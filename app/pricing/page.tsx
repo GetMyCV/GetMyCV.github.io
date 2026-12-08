@@ -32,7 +32,7 @@ const offersJsonLd = {
       offers: {
         '@type': 'Offer',
         price: pkg.price ?? undefined,
-        priceCurrency: 'USD',
+        priceCurrency: 'LKR',
         availability: 'https://schema.org/InStock',
         url: `${site.url}/order/?package=${pkg.id}`,
       },
@@ -48,7 +48,7 @@ export default function PricingPage() {
         headingLevel="h1"
         eyebrow="Pricing"
         title="Pick the package that matches the job you want"
-        intro="Prices are in US dollars and include everything listed — revisions, editable files and delivery."
+        intro="Prices are in Sri Lankan rupees and include everything listed — revisions, editable files and delivery."
       >
         <div data-reveal-stagger className="grid gap-6 md:grid-cols-3">
           {packages.map((pkg) => (
@@ -72,7 +72,7 @@ export default function PricingPage() {
       >
         <div className="overflow-hidden rounded-2xl border border-navy/10 bg-white dark:border-white/10 dark:bg-white/5">
           <table className="w-full text-left text-sm">
-            <caption className="sr-only">Add-on services and prices in US dollars</caption>
+            <caption className="sr-only">Add-on services and prices in Sri Lankan rupees</caption>
             <thead className="bg-navy-50 text-navy dark:bg-white/10 dark:text-white">
               <tr>
                 <th scope="col" className="px-5 py-3 font-semibold">Add-on</th>

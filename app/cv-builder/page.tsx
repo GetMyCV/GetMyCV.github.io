@@ -19,7 +19,7 @@ const appJsonLd = {
   url: `${site.url}/cv-builder/`,
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Any (web browser)',
-  offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+  offers: { '@type': 'Offer', price: 0, priceCurrency: 'LKR' },
   featureList: [
     `${cvTemplates.length} professional templates`,
     'Live A4 preview',

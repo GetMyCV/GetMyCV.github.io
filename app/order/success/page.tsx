@@ -6,6 +6,7 @@ import OrderSummaryPanel from '@/components/OrderSummaryPanel';
 import WhatsAppSlipButton from '@/components/WhatsAppSlipButton';
 import { pageMetadata } from '@/lib/metadata';
 import { site } from '@/content/site';
+import { cardPaymentsEnabled } from '@/content/pricing';
 
 export const metadata = {
   ...pageMetadata({
@@ -59,13 +60,15 @@ export default function OrderSuccessPage() {
               </span>
               <div>
                 <h3 className="text-base">Pay for your order</h3>
-                <div className="mt-3">
-                  <Suspense fallback={<CardPaymentSkeleton />}>
-                    <CardPayment />
-                  </Suspense>
-                </div>
+                {cardPaymentsEnabled && (
+                  <div className="mt-3">
+                    <Suspense fallback={<CardPaymentSkeleton />}>
+                      <CardPayment />
+                    </Suspense>
+                  </div>
+                )}
                 <p className="mt-4 text-sm font-semibold text-navy dark:text-white">
-                  Or pay by bank transfer
+                  {cardPaymentsEnabled ? 'Or pay by bank transfer' : 'Pay by bank transfer'}
                 </p>
                 <div className="mt-1.5 text-sm leading-relaxed text-navy-700/80 dark:text-slate-300">
                   <span className="block">{site.bank.bank}</span>
@@ -84,11 +87,10 @@ export default function OrderSuccessPage() {
                 2
               </span>
               <div>
-                <h3 className="text-base">Bank transfer? Send us the slip</h3>
+                <h3 className="text-base">Send us the transfer slip</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-navy-700/80 dark:text-slate-300">
                   WhatsApp a photo of the slip with your reference. We confirm within a few hours
-                  during working days. Paid by card? Skip this — we see card payments straight
-                  away.
+                  during working days.{cardPaymentsEnabled ? ' Paid by card? Skip this — we see card payments straight away.' : ''}
                 </p>
               </div>
             </li>

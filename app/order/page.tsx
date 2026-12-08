@@ -4,6 +4,7 @@ import OrderFormSkeleton from '@/components/OrderFormSkeleton';
 import { Breadcrumbs } from '@/components/JsonLd';
 import { pageMetadata } from '@/lib/metadata';
 import { site } from '@/content/site';
+import { cardPaymentsEnabled } from '@/content/pricing';
 
 export const metadata = pageMetadata({
   title: 'Order a Professional CV Online',
@@ -21,7 +22,8 @@ export default function OrderPage() {
         <h1 className="mt-2 text-2xl sm:text-3xl">Let’s get started</h1>
         <p className="mt-3 text-navy-700/80 dark:text-slate-300">
           Four short steps, about three minutes. At the end you get a reference number and can pay
-          by card or bank transfer — {site.name} only starts work once payment is confirmed.
+          {cardPaymentsEnabled ? ' by card or bank transfer' : ' by bank transfer'} — {site.name}{' '}
+          only starts work once payment is confirmed.
         </p>
       </div>
 

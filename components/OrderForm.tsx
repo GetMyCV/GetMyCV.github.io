@@ -19,7 +19,7 @@ import {
   validateUpload,
   type OrderValues,
 } from '@/lib/order-schema';
-import { addOns, calculateTotal, cardPaymentsEnabled, formatPrice, getPackage, packages } from '@/content/pricing';
+import { addOns, allPackages, calculateTotal, cardPaymentsEnabled, formatPrice, getPackage } from '@/content/pricing';
 import { site, whatsappLink } from '@/content/site';
 
 const stepFields: Array<Array<keyof OrderValues>> = [
@@ -190,7 +190,7 @@ export default function OrderForm() {
           </p>
 
           <div className="mt-5 space-y-3">
-            {packages.map((pkg) => (
+            {allPackages.map((pkg) => (
               <label
                 key={pkg.id}
                 className={`flex cursor-pointer gap-3 rounded-2xl border p-4 transition-colors ${
@@ -214,6 +214,11 @@ export default function OrderForm() {
                           Popular
                         </span>
                       )}
+                      {pkg.seasonal && (
+                        <span className="ml-2 rounded-full bg-teal px-2 py-0.5 text-[11px] font-bold uppercase text-navy-900">
+                          {pkg.seasonal.badge}
+                        </span>
+                      )}
                     </span>
                     <span className="font-semibold text-navy dark:text-white">
                       {formatPrice(pkg.price)}
@@ -226,6 +231,11 @@ export default function OrderForm() {
                     {pkg.turnaround} · {pkg.revisions} revision
                     {pkg.revisions === 1 ? '' : 's'}
                   </span>
+                  {pkg.seasonal && (
+                    <span className="mt-1 block text-xs font-semibold text-teal-700 dark:text-teal">
+                      {pkg.seasonal.eligibility}
+                    </span>
+                  )}
                 </span>
               </label>
             ))}

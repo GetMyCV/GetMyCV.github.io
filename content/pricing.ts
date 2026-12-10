@@ -1,4 +1,22 @@
-export type PackageId = 'starter' | 'professional' | 'premium';
+export type PackageId = 'starter' | 'professional' | 'premium' | 'internship-christmas';
+
+/**
+ * What makes a package a limited campaign rather than part of the standard
+ * range: who may buy it, and when it stops. A seasonal package is kept out of
+ * the main three-card grid and out of the "from" price in the hero, because
+ * nobody outside `eligibility` can actually buy it at that price.
+ */
+export type Seasonal = {
+  /** Short label on the badge, e.g. "Christmas offer". */
+  badge: string;
+  /** Who the price is for, shown wherever the package can be chosen. */
+  eligibility: string;
+  /**
+   * Last day the price is honoured, as YYYY-MM-DD, or null while it is open
+   * ended. Setting a date shows it on the offer and in the structured data.
+   */
+  endsOn: string | null;
+};
 
 export type Package = {
   id: PackageId;
@@ -10,6 +28,8 @@ export type Package = {
   includes: string[];
   revisions: number;
   popular?: boolean;
+  /** Set on a limited campaign package; absent on the standard range. */
+  seasonal?: Seasonal;
   /**
    * Stripe Price for this package (LKR, one-time). Public, safe to commit.
    * null while card payments are switched off.
@@ -137,7 +157,39 @@ export const addOns: AddOn[] = [
  */
 export const cardPaymentsEnabled = packages.some((p) => p.paymentLink !== null);
 
-export const getPackage = (id: string) => packages.find((p) => p.id === id);
+/**
+ * Limited campaign packages. Deliberately a separate list: `packages` is the
+ * standard range that the hero, the home page and the pricing grid are built
+ * from, and a student-only Christmas price does not belong in any of those.
+ */
+export const seasonalPackages: Package[] = [
+  {
+    id: 'internship-christmas',
+    name: 'Internship Christmas Offer',
+    price: 3500,
+    stripePriceId: null,
+    paymentLink: null,
+    turnaround: '5 days',
+    summary: 'A CV and a matching cover letter, written for your first internship application.',
+    revisions: 1,
+    includes: [
+      'Professional ATS-friendly CV',
+      'Tailored cover letter',
+      'PDF and editable Word file',
+      '1 round of revisions',
+    ],
+    seasonal: {
+      badge: 'Christmas offer',
+      eligibility: 'For undergraduates starting an internship next year.',
+      endsOn: null,
+    },
+  },
+];
+
+/** Every package that can be ordered, standard range first. */
+export const allPackages: Package[] = [...packages, ...seasonalPackages];
+
+export const getPackage = (id: string) => allPackages.find((p) => p.id === id);
 export const getAddOn = (id: string) => addOns.find((a) => a.id === id);
 
 export const formatPrice = (value: number | null) =>

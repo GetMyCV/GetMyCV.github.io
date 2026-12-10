@@ -35,6 +35,7 @@ const PACKAGES: Record<string, { price: number; turnaround: string }> = {
   starter: { price: 4500, turnaround: '3 days' },
   professional: { price: 8500, turnaround: '5 days' },
   premium: { price: 17500, turnaround: '7–10 days' },
+  'internship-christmas': { price: 3500, turnaround: '5 days' },
 };
 
 const ADD_ONS: Record<string, number> = {

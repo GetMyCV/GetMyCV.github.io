@@ -3,7 +3,8 @@ import Section from '@/components/Section';
 import PricingCard from '@/components/PricingCard';
 import Faq from '@/components/Faq';
 import CallToAction from '@/components/CallToAction';
-import { addOns, formatPrice, packages } from '@/content/pricing';
+import { addOns, allPackages, formatPrice, packages, seasonalPackages } from '@/content/pricing';
+import SeasonalOffer from '@/components/SeasonalOffer';
 import JsonLd, { Breadcrumbs } from '@/components/JsonLd';
 import { pageMetadata } from '@/lib/metadata';
 import { site } from '@/content/site';
@@ -19,7 +20,7 @@ export const metadata = pageMetadata({
 const offersJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'ItemList',
-  itemListElement: packages.map((pkg, index) => ({
+  itemListElement: allPackages.map((pkg, index) => ({
     '@type': 'ListItem',
     position: index + 1,
     item: {
@@ -34,6 +35,9 @@ const offersJsonLd = {
         price: pkg.price ?? undefined,
         priceCurrency: 'LKR',
         availability: 'https://schema.org/InStock',
+        // A campaign price is only honoured until its last day; without the
+        // date search engines treat it as the standing price.
+        priceValidUntil: pkg.seasonal?.endsOn ?? undefined,
         url: `${site.url}/order/?package=${pkg.id}`,
       },
     },
@@ -50,6 +54,14 @@ export default function PricingPage() {
         title="Pick the package that matches the job you want"
         intro="Prices are in Sri Lankan rupees and include everything listed — revisions, editable files and delivery."
       >
+        {seasonalPackages.length > 0 && (
+          <div className="mb-8 space-y-4">
+            {seasonalPackages.map((pkg) => (
+              <SeasonalOffer key={pkg.id} pkg={pkg} />
+            ))}
+          </div>
+        )}
+
         <div data-reveal-stagger className="grid gap-6 md:grid-cols-3">
           {packages.map((pkg) => (
             <PricingCard key={pkg.id} pkg={pkg} />

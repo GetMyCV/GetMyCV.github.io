@@ -6,13 +6,17 @@ and CV uploads; without it the site emails orders through Web3Forms instead.
 See the "Where orders go" section of the root README for the full setup. In
 short:
 
+A push touching `worker/**` deploys it, as long as `CLOUDFLARE_API_TOKEN` is a
+repository secret. By hand:
+
 ```bash
 npm install
-npx wrangler secret put ADMIN_TOKEN
 npx wrangler deploy
+npx wrangler secret put ADMIN_TOKEN   # needed only to read orders back
 ```
 
-Then set the repository variable `NEXT_PUBLIC_ORDERS_API` to the deployed URL.
+The site already points at the deployed URL — it is a committed default in
+`lib/env.ts`, not a repository variable, since the endpoint is public.
 
 ## Why a Worker rather than calling a database directly
 

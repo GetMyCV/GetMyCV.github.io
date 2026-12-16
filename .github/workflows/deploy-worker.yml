@@ -1,0 +1,65 @@
+# Deploys the orders Worker (/worker) that records orders in D1.
+#
+# Without it the site still takes orders — they go to Web3Forms as email and
+# nothing is written to the database. Nothing secret is in this file: the
+# Cloudflare token comes from a repository secret, and the Worker's own secrets
+# are set once against the deployed Worker with
+#   npx wrangler secret put ADMIN_TOKEN
+name: Deploy orders Worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - '.github/workflows/deploy-worker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-orders-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # The token is the whole prerequisite, so it is also the switch: no token,
+    # nothing to deploy to, the steps are skipped and the run stays green.
+    #
+    # The check lives in a step, not in `if:` on the job. GitHub does not make
+    # the `secrets` context available to a job-level `if`, so a condition that
+    # reads one there fails the whole run before any job starts. `env:` is
+    # allowed to read secrets, so the value is lifted there and tested in a
+    # step, which is also the only place a secret can be tested without
+    # printing it.
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Look for a Cloudflare token
+        id: gate
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            echo 'token=yes' >> "$GITHUB_OUTPUT"
+            echo 'Cloudflare token found; deploying.'
+          else
+            echo 'token=no' >> "$GITHUB_OUTPUT"
+            echo 'No CLOUDFLARE_API_TOKEN repository secret, so there is'
+            echo 'nowhere to deploy to. Skipping, which is not a failure:'
+            echo 'orders keep arriving by email until the Worker is deployed.'
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.token == 'yes'
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.token == 'yes'
+        with:
+          node-version: 22
+
+      - name: Deploy
+        if: steps.gate.outputs.token == 'yes'
+        working-directory: worker
+        run: npx --yes wrangler@4 deploy

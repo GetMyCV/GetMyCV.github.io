@@ -3,6 +3,7 @@
 import { addOns, getPackage } from '@/content/pricing';
 import { site } from '@/content/site';
 import type { OrderValues } from './order-schema';
+import { ORDERS_API } from './env';
 
 /**
  * Where a placed order goes.
@@ -98,7 +99,7 @@ async function submitToWeb3Forms(
   return { ref, stored: true, via: 'web3forms' };
 }
 
-export const ordersApi = process.env.NEXT_PUBLIC_ORDERS_API ?? '';
+export const ordersApi = ORDERS_API;
 export const web3formsKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY ?? site.web3formsKey ?? '';
 export const isOrderBackendConfigured = Boolean(ordersApi || web3formsKey);
 
@@ -133,7 +134,22 @@ export async function submitOrder(
         // Intentionally ignored; the order itself still goes through.
       }
     }
-    return submitToWorker(ordersApi, values, fileKeys);
+    try {
+      return await submitToWorker(ordersApi, values, fileKeys);
+    } catch (error) {
+      // The Worker is the preferred path, not the only one. It can be
+      // undeployed, mid-deploy, rate limiting, or simply down, and an order is
+      // the one thing this site cannot afford to drop — so a failure here
+      // falls through to the paths below rather than reaching the customer.
+      //
+      // A row could in principle be written and the reply still lost, leaving
+      // the order both in the database and in the inbox. A duplicate someone
+      // can spot beats an order nobody ever sees.
+      // No rethrow even with no email key behind it: the WhatsApp path at the
+      // end of this function still hands the customer a reference and a
+      // prefilled message, which is the whole point of having it.
+      console.warn('Order API unavailable, falling back', error);
+    }
   }
 
   if (web3formsKey) {

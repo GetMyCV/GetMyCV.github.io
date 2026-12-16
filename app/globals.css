@@ -96,6 +96,12 @@
   .eyebrow {
     @apply text-sm font-semibold uppercase tracking-wider text-teal-700 dark:text-teal;
   }
+
+  /* Badge on a limited campaign package, so it reads as an offer and not as
+     a permanent price. */
+  .chip-seasonal {
+    @apply inline-flex items-center rounded-full bg-teal px-3 py-1 text-xs font-bold uppercase tracking-wide text-navy-900;
+  }
 }
 
 @keyframes underline-sweep {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { addOns, packages } from '@/content/pricing';
+import { addOns, allPackages } from '@/content/pricing';
 
-const packageIds = packages.map((p) => p.id) as [string, ...string[]];
+const packageIds = allPackages.map((p) => p.id) as [string, ...string[]];
 const addOnIds = addOns.map((a) => a.id) as [string, ...string[]];
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;

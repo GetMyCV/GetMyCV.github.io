@@ -1,7 +1,7 @@
 import Prose from '@/components/Prose';
 import { Breadcrumbs } from '@/components/JsonLd';
 import { pageMetadata } from '@/lib/metadata';
-import { packages } from '@/content/pricing';
+import { allPackages } from '@/content/pricing';
 import { site } from '@/content/site';
 
 export const metadata = pageMetadata({
@@ -43,7 +43,7 @@ export default function TermsPage() {
 
           <h2>Turnaround</h2>
           <ul>
-            {packages.map((pkg) => (
+            {allPackages.map((pkg) => (
               <li key={pkg.id}>
                 <strong>{pkg.name}</strong> — {pkg.turnaround} from confirmed payment.
               </li>

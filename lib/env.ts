@@ -14,8 +14,18 @@
  */
 const DEFAULT_ORDERS_API = 'https://getmycv-orders.inbox-ashen.workers.dev';
 
-/** No trailing slash: every caller appends its own path. */
-export const ORDERS_API = (process.env.NEXT_PUBLIC_ORDERS_API ?? DEFAULT_ORDERS_API).replace(/\/$/, '');
+/**
+ * No trailing slash: every caller appends its own path.
+ *
+ * `||`, not `??`. GitHub Actions turns an unset secret or variable into an
+ * empty string rather than leaving it out, so the build sees
+ * NEXT_PUBLIC_ORDERS_API='' and `??` keeps it — which published a site that
+ * pointed at no Worker at all, while a local build, where the variable is
+ * genuinely absent, looked right. Whitespace is treated the same way.
+ */
+const configured = process.env.NEXT_PUBLIC_ORDERS_API?.trim();
+
+export const ORDERS_API = (configured || DEFAULT_ORDERS_API).replace(/\/$/, '');
 
 /**
  * The origin to put in `connect-src`, or '' when orders are not going to a

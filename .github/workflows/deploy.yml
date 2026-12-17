@@ -50,19 +50,25 @@ jobs:
         run: npm run lint
 
       # A missing or misnamed key is otherwise invisible: the site still builds
-      # and still takes orders, but silently falls back to WhatsApp. This prints
-      # whether a backend is configured without revealing the key itself.
+      # and still takes orders, but quietly falls back a step. This prints the
+      # chain the build will use, without revealing any key itself.
       - name: Check order backend
         env:
           WEB3FORMS: ${{ secrets.NEXT_PUBLIC_WEB3FORMS_KEY || vars.NEXT_PUBLIC_WEB3FORMS_KEY }}
           ORDERS_API: ${{ secrets.NEXT_PUBLIC_ORDERS_API || vars.NEXT_PUBLIC_ORDERS_API }}
         run: |
+          # The Worker is always tried first: lib/env.ts carries the deployed
+          # URL as a committed default, so an empty variable here means "use
+          # the default", not "no Worker".
           if [ -n "$ORDERS_API" ]; then
-            echo "Orders backend: Worker API"
-          elif [ -n "$WEB3FORMS" ]; then
-            echo "Orders backend: Web3Forms (key length ${#WEB3FORMS})"
+            echo "Orders are tried against the Worker at the overridden URL first."
           else
-            echo "::warning::No order backend configured - the form will fall back to WhatsApp."
+            echo "Orders are tried against the Worker in lib/env.ts first."
+          fi
+          if [ -n "$WEB3FORMS" ]; then
+            echo "If it cannot take one, the order falls back to Web3Forms (key length ${#WEB3FORMS})."
+          else
+            echo "::warning::No Web3Forms key - an order the Worker cannot take falls back to WhatsApp."
           fi
 
       - name: Build static site

@@ -5,6 +5,7 @@ import Footer from '@/components/Footer';
 import StickyOrderBar from '@/components/StickyOrderBar';
 import SiteChrome from '@/components/SiteChrome';
 import Analytics from '@/components/Analytics';
+import { ORDERS_ORIGIN } from '@/lib/env';
 import ScrollReveal from '@/components/ScrollReveal';
 import { site } from '@/content/site';
 import { packages } from '@/content/pricing';
@@ -107,7 +108,10 @@ export const metadata: Metadata = {
  * 'unsafe-inline' for scripts is unavoidable: a static export hydrates from
  * inline script tags and cannot use a nonce.
  */
-const CONNECT = ["'self'", 'https://api.web3forms.com', process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN && 'https://plausible.io', process.env.NEXT_PUBLIC_API_BASE]
+// ORDERS_ORIGIN, not an environment variable of its own: this line used to
+// read NEXT_PUBLIC_API_BASE while orders were posted to NEXT_PUBLIC_ORDERS_API,
+// so the policy silently refused every order the Worker was meant to take.
+const CONNECT = ["'self'", 'https://api.web3forms.com', process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN && 'https://plausible.io', ORDERS_ORIGIN]
   .filter(Boolean)
   .join(' ');
 

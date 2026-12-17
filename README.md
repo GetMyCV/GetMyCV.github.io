@@ -249,16 +249,34 @@ The Worker in `/worker` is written and its D1 database already exists
 in `worker/schema.sql`). It validates each order, **recomputes the price
 server-side** so a tampered browser cannot set its own total, and writes to D1.
 
+Deploying it is automatic: add `CLOUDFLARE_API_TOKEN` as a repository secret
+(the **Edit Cloudflare Workers** token template covers it) and every push that
+touches `worker/**` publishes the Worker. Without the secret the deploy job
+skips and stays green, and orders keep arriving by email.
+
+By hand instead:
+
 ```bash
 cd worker
 npm install
-npx wrangler secret put ADMIN_TOKEN     # any long random string
 npx wrangler deploy
 ```
 
-Then set the repository variable `NEXT_PUBLIC_ORDERS_API` to the deployed URL
-(e.g. `https://getmycv-orders.<subdomain>.workers.dev`) and push. It takes
-precedence over Web3Forms.
+The site already points at `https://getmycv-orders.<subdomain>.workers.dev` —
+the URL is a committed default in `lib/env.ts`, because it is a public endpoint
+rather than a credential. A fork or a staging copy overrides it with the
+repository variable `NEXT_PUBLIC_ORDERS_API`.
+
+Set the admin token once against the deployed Worker, so the order list can be
+read back:
+
+```bash
+cd worker && npx wrangler secret put ADMIN_TOKEN   # any long random string
+```
+
+Until it is set, orders are still recorded; only the admin list and status
+changes are refused. An order that the Worker cannot take falls back to email,
+and then to WhatsApp, so an order is never lost.
 
 Optional extras on this path:
 
